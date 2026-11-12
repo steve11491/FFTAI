@@ -35,3 +35,13 @@ desktop.ini
 sim/
 vivado/synth_rtl/
 vivado/project_fft/
+
+# ---- YOLO26 轨：数据集 / 模型大文件 / 克隆仓库（本地保留，不入库）----
+software/yolov5_software/yolov5/val/
+software/yolov5_software/yolov5_repo/
+software/yolov5_software/yolov5/rerun_bins/
+*.pt
+*.onnx
+*.zip
+*.npy
+.zcode/

@@ -1,0 +1,15 @@
+
+h=9
+w=9
+s=0;
+r=0;
+sx=1;
+sy=2;
+dx=2;
+dy=1;
+ow = 0:4;
+oh=0:3;
+
+iw=ow*sx+s*dx
+ih=oh*sy+r*dy
+iwh=ih*w+iw

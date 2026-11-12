@@ -1,0 +1,33 @@
+% 目标函数定义
+function time = best_time_func(basic_ic, basic_oc, basic_oh, basic_ow, basic_rs)
+    global in_channels out_channels output_height output_width
+    global kernel_height kernel_width stride dilation bus_width
+    global block_ic block_oc freq
+
+    num_ow = ceil(output_width / basic_ow);  % 输出特征图宽度方向分块个数
+    num_oh = ceil(output_height / basic_oh);  % 输出特征图高度方向分块个数
+    num_oc = ceil(out_channels / basic_oc);  % 输出通道方向分块个数
+    num_ic = ceil(in_channels / basic_ic);  % 输入通道方向分块个数
+    num_rs = ceil(kernel_height * kernel_width / basic_rs);  % 卷积核大小方向分块个数
+
+    basic_iw = (basic_ow - 1) * stride(2) + (kernel_width - 1) * dilation(2) + 1;  % 计算得到的输入特征图宽度方向的分块大小
+    basic_ih = (basic_oh - 1) * stride(1) + (kernel_height - 1) * dilation(1) + 1;  % 计算得到的输入特征图高度方向的分块大小
+
+    cal_time = basic_ow * basic_oh * basic_rs * ...
+               ceil(basic_ic / block_ic) * ceil(basic_oc / block_oc);  % 计算一次内存循环的时钟周期
+    load_imap_time = basic_iw * basic_ih * ceil(basic_ic / (bus_width / 8)) * ...
+                     (ceil(basic_ic / (bus_width / 8)) / (ceil(basic_ic / (bus_width / 8)) + 3));  % 加载输入特征图的时间（没有outstanding的情况，3是握手时间）
+    load_weight_time = basic_ic * basic_rs * ceil(basic_oc / (bus_width / 8)) * ...
+                       (ceil(basic_oc / (bus_width / 8)) / (ceil(basic_oc / (bus_width / 8)) + 3));  % 加载权重的时间（没有outstanding的情况，3是握手时间）
+    write_omap_time = basic_ow * basic_oh * ceil(basic_oc / (bus_width / 8)) * ...
+                      (ceil(basic_oc / (bus_width / 8)) / (ceil(basic_oc / (bus_width / 8)) + 6));  % 写回omap的时间（没有outstanding的情况，7是握手时间）
+
+    max_load_time = max(load_imap_time, load_weight_time);  % 流水线启动的第一个阶段的时间，这一阶段无法开始计算
+    max_exe_time = max([cal_time, load_imap_time, load_weight_time, write_omap_time]);  % 每个阶段的执行时间
+
+    cal_number = num_rs * num_ic * num_ow * num_oh * num_oc;  % 计算内层循环的次数
+    % 总计算时间为：流水线启动的第一个阶段时间(max_load_time) + cal_number个中间阶段时间 + 流水线最后完成写回最后一个omap的时间
+    max_exe_time = max_load_time + cal_number * max_exe_time + write_omap_time;
+
+    time = max_exe_time / freq;
+end

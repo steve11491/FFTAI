@@ -1,0 +1,7 @@
+path: D:\project_PLF\FFTAI\software\yolov5_software\yolov5/val/seaships_voc
+train: train_yolo.txt
+val: val_smoke50.txt
+test: test_yolo.txt
+
+nc: 6
+names: ['ore carrier', 'general cargo ship', 'bulk cargo carrier', 'container ship', 'fishing boat', 'passenger ship']
