@@ -181,7 +181,7 @@ for node in m.graph.node:
             'kernel_height': kh, 'kernel_width': kw,
             'stride_x': st[1], 'stride_y': st[0],
             'dilation_x': dil[1], 'dilation_y': dil[0],
-            'zero_point_in': zp_in, 'zero_point_out': zp_self if not is_silu else zp1,
+            'zero_point_in': zp_in, 'zero_point_out': 0 if is_silu else zp_self,  # SiLU: zp2 由 LUT 吸收, 硬件 zp 级置 0
             'scale_fp32': requant, 'scale': mant, 'shift': shift,
             'in_channels': ic, 'out_channels': oc,
             'basic_oc': 32, 'basic_ic': 32, 'basic_rs': kh*kw,
