@@ -142,6 +142,11 @@ module ai_acce_instr_encoder #(
     output wire       is_pool,
     output wire       pool_type,
     output wire [1:0] conv_type,
+    // ---- YOLO26 激活扩展 (slv_reg9[11]; LUT 加载 reg30=数据 reg31=地址) ----
+    output wire       act_type,                //0=relu 1=LUT
+    output wire       lut_wr_toggle,           //reg30 每次 AXI 写翻转一次 (跨钟域用)
+    output wire [8:0] lut_waddr,               //= slv_reg31[8:0]
+    output wire [8:0] lut_wdata,               //= slv_reg30[8:0]
 
 
 
@@ -968,6 +973,19 @@ module ai_acce_instr_encoder #(
     assign is_pool = slv_reg9[7];
     assign pool_type = slv_reg9[8];
     assign conv_type = slv_reg9[10:9];
+    assign act_type = slv_reg9[11];  //0=relu 1=LUT (YOLO26)
+
+    // ---- LUT 加载通道 (reg30 数据 / reg31 地址; 写 reg30 产生 toggle) ----
+    assign lut_waddr = slv_reg31[8:0];
+    assign lut_wdata = slv_reg30[8:0];
+    reg lut_wr_toggle_r = 0;
+    always @(posedge S_AXI_ACLK) begin
+        if (S_AXI_ARESETN == 1'b0) lut_wr_toggle_r <= 1'b0;
+        else if (slv_reg_wren && axi_awaddr[ADDR_LSB+OPT_MEM_ADDR_BITS:ADDR_LSB] == 6'h1E
+                 && S_AXI_WSTRB[0] == 1'b1)
+            lut_wr_toggle_r <= ~lut_wr_toggle_r;
+    end
+    assign lut_wr_toggle = lut_wr_toggle_r;
 
     // slv_reg5[31:7]; reserve
 

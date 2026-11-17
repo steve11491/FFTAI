@@ -344,6 +344,11 @@ module ai_acce_core #(
     input wire       is_pool,
     input wire       pool_type,
     input wire [1:0] conv_type,
+    // ---- YOLO26 激活扩展 (默认值: 未连接的老 TB 自动落入 relu 兼容模式) ----
+    input wire       act_type = 1'b0,         //0=relu 1=LUT
+    input wire       lut_wr_toggle = 1'b0,    //encoder 域 toggle, 本域转 1 拍脉冲
+    input wire [8:0] lut_waddr = 9'd0,
+    input wire [8:0] lut_wdata = 9'd0,
 
     input wire [BIAS2_SCALE_WIDTH-1:0] bias2_scale,  //int8情况下 低8位有效，int16情况下16位有效
     input wire [BIAS2_SHIFT_WIDTH-1:0] bias2_shift,
@@ -659,7 +664,15 @@ module ai_acce_core #(
         .out_valid   (acc_pool_out_valid)
     );
 
-    multi_channel_quan_relu_top #(
+    // ---- LUT 写脉冲 CDC: encoder 域 toggle → core 域 1 拍脉冲 ----
+    reg lut_tog_sync1 = 0, lut_tog_sync2 = 0, lut_tog_sync3 = 0;
+    always @(posedge clk or negedge rstn) begin
+        if (~rstn) {lut_tog_sync3, lut_tog_sync2, lut_tog_sync1} <= 3'b0;
+        else       {lut_tog_sync3, lut_tog_sync2, lut_tog_sync1} <= {lut_tog_sync2, lut_tog_sync1, lut_wr_toggle};
+    end
+    wire lut_wen_pulse = lut_tog_sync2 ^ lut_tog_sync3;
+
+    multi_channel_quan_act_top #(
         .CHANNEL_NUM   (CHANNEL_NUM),
         .ACC_OUT_WIDTH (ACC_WIDTH),
         .QUAN_IN_WIDTH (QUAN_IN_WIDTH),
@@ -667,21 +680,25 @@ module ai_acce_core #(
         .SCALE_WIDTH   (SCALE_WIDTH),
         .SHIFT_WIDTH   (SHIFT_WIDTH),
         .ZERO_POINT_WIDTH(ZERO_POINT_WIDTH)
-    ) u_multi_channel_quan_relu_top (
+    ) u_multi_channel_quan_act_top (
         .clk                  (clk),
         .rstn                 (rstn),
         .is_int16             (is_int16),
         .zero_point_out       (zero_point_out),
         .quan_enable          (use_quan_internal),
         .relu_enable          (relu_enable),
+        .act_type             (act_type),
+        .lut_wen              (lut_wen_pulse),
+        .lut_waddr            (lut_waddr),
+        .lut_wdata            (lut_wdata),
         .quan_relu_enable_mask(acc_pool_out_valid),
         .in_valid             (acc_pool_out_valid),
         .acc_out              (acc_pool_out),
         .scale                (scale),
         .shift                (shift),
 
-        .quan_relu_out      (quan_relu_out),
-        .quan_relu_out_valid(quan_relu_out_valid)
+        .quan_act_out       (quan_relu_out),
+        .quan_act_out_valid (quan_relu_out_valid)
     );
 
     //     reg   use_bias2_add                        = 0 ;

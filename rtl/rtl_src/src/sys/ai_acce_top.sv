@@ -408,6 +408,10 @@ module ai_acce_top #(
     (* mark_debug = "false"*)wire                            is_fft;  //1
     (* mark_debug = "false"*)wire                            is_int16;  //1
     (* mark_debug = "false"*)wire                            relu_enable;  //1
+    (* mark_debug = "false"*)wire                            act_type;  //0=relu 1=LUT (YOLO26)
+    (* mark_debug = "false"*)wire                            lut_wr_toggle;
+    (* mark_debug = "false"*)wire  [8:0]                      lut_waddr;
+    (* mark_debug = "false"*)wire  [8:0]                      lut_wdata;
     (* mark_debug = "false"*)wire                            use_quan_external;  //1
     (* mark_debug = "false"*)wire                            use_bias_external;  //1
     (* mark_debug = "false"*)wire                            bias_mode_external;  //1
@@ -626,6 +630,10 @@ module ai_acce_top #(
         .is_int16              (is_int16),
         .mat_core_start        (mat_core_start),
         .relu_enable           (relu_enable),
+        .act_type              (act_type),
+        .lut_wr_toggle         (lut_wr_toggle),
+        .lut_waddr             (lut_waddr),
+        .lut_wdata             (lut_wdata),
         .use_quan_external     (use_quan_external),
         .use_bias_external     (use_bias_external),
         .bias_mode_external    (bias_mode_external),
@@ -892,6 +900,10 @@ module ai_acce_top #(
         .is_fft                (is_fft),
         .is_int16              (is_int16),
         .relu_enable           (relu_enable),
+        .act_type              (act_type),
+        .lut_wr_toggle         (lut_wr_toggle),
+        .lut_waddr             (lut_waddr),
+        .lut_wdata             (lut_wdata),
         .use_quan_external     (use_quan_external),
         .use_bias_external     (use_bias_external),
         .bias_mode_external    (bias_mode_external),

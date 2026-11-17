@@ -1789,7 +1789,7 @@ def test_rearrange_total_imap():
 
 
 np.random.seed(0)
-path = "D:\\code\\test\\verilog\\ai_engine\\ai_engine\\rtl\\tb\\sys\\python\\ai_acce_maxpool_nc1hwc0_case1_signed\\"
+path = "D:\\project_PLF\\FFTAI\\rtl\\rtl_tb\\sys_tb\\python\\ai_acce_maxpool_nc1hwc0_case1_signed\\"
 
 # bus_width = 64
 # in_channels = 32
